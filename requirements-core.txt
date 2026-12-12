@@ -1,0 +1,14 @@
+# Dependencias ligeras (API + procesamiento de audio + pruebas)
+# Usado para verificar el servidor y el pipeline sin descargar PyTorch ni XTTS-v2.
+
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+python-multipart>=0.0.12
+pydantic>=2.9.0,<3.0.0
+
+numpy>=1.26.4
+soundfile>=0.12.1
+pydub>=0.25.1
+
+httpx>=0.27.0
+pytest>=8.0.0

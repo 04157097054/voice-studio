@@ -1,0 +1,24 @@
+# Entornos virtuales y caches de Python
+venv/
+.venv/
+.venv-verify/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Modelos descargados y caches locales
+models/
+.cache/
+
+# Datos de usuario generados localmente
+voices/*.wav
+voices/index.json
+outputs/*.wav
+outputs/*.mp3
+outputs/index.json
+
+# Logs y temporales
+*.log
+.DS_Store
+Thumbs.db

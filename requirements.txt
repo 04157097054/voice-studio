@@ -1,0 +1,18 @@
+# Dependencias de produccion para VozLocal Studio (Python 3.10 o 3.11)
+# Nota: Los scripts run.bat / run.sh instalan PyTorch (CUDA o CPU) automaticamente
+# antes de instalar este archivo. Si instalas manualmente en GPU NVIDIA, ejecuta primero:
+#   pip install torch torchaudio --index-url https://download.pytorch.org/whl/cu121
+
+fastapi>=0.115.0,<1.0.0
+uvicorn[standard]>=0.32.0,<1.0.0
+python-multipart>=0.0.12
+pydantic>=2.9.0,<3.0.0
+
+numpy>=1.26.4,<2.1.0
+soundfile>=0.12.1
+pydub>=0.25.1
+scipy>=1.11.0
+
+# Motor TTS open-source Coqui XTTS-v2
+coqui-tts>=0.25.3,<0.28.0
+transformers>=4.46.0,<4.50.0

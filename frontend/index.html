@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VozLocal Studio — Clonación de Voz y TTS Natural</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <h1>VozLocal Studio</h1>
+          <p class="subtitle">Clonación de voz y síntesis natural local en español (Open-Source)</p>
+        </div>
+      </div>
+
+      <div class="status-badges" id="statusBadges">
+        <span class="badge badge-neutral" id="badgeHardware">Detectando hardware...</span>
+        <span class="badge badge-neutral" id="badgeEngine">Motor: XTTS-v2</span>
+        <span class="badge badge-neutral" id="badgeFfmpeg">FFmpeg: ...</span>
+      </div>
+    </header>
+
+    <div id="systemAlert" class="alert-banner hidden" role="alert"></div>
+
+    <main class="studio-grid">
+      <!-- Columna izquierda: Perfiles de Voz -->
+      <section class="panel voices-panel" aria-labelledby="voicesHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="voicesHeading">1. Perfiles de Voz</h2>
+            <p class="panel-hint">Muestra limpia de 6 a 15 segundos (WAV o MP3)</p>
+          </div>
+          <span class="pill-count" id="voicesCount">0</span>
+        </div>
+
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="upload" role="tab" aria-selected="true">
+            Subir archivo
+          </button>
+          <button type="button" class="tab-btn" data-tab="record" role="tab" aria-selected="false">
+            Grabar micrófono
+          </button>
+        </div>
+
+        <!-- Formulario común de perfil -->
+        <div class="voice-form">
+          <div class="field-group">
+            <label for="voiceName">Nombre del perfil *</label>
+            <input type="text" id="voiceName" maxlength="80" placeholder="Ej. Mi voz narrativa" autocomplete="off">
+          </div>
+          <div class="field-group">
+            <label for="voiceDesc">Descripción (opcional)</label>
+            <input type="text" id="voiceDesc" maxlength="240" placeholder="Ej. Tono cálido, micrófono de estudio" autocomplete="off">
+          </div>
+
+          <!-- Tab: Subir archivo -->
+          <div id="tabUpload" class="tab-panel active">
+            <div id="dropZone" class="drop-zone" tabindex="0">
+              <input type="file" id="voiceFileInput" accept=".wav,.mp3,.webm,.ogg,.m4a,audio/*" hidden>
+              <div class="drop-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                  <polyline points="17 8 12 3 7 8"/>
+                  <line x1="12" y1="3" x2="12" y2="15"/>
+                </svg>
+              </div>
+              <p class="drop-title" id="dropFileLabel">Arrastra tu muestra WAV o MP3 aquí</p>
+              <p class="drop-sub">o haz clic para seleccionar (6–15 s recomendados, máx. 25 MB)</p>
+            </div>
+            <button type="button" id="btnSaveUploadedVoice" class="btn btn-primary btn-full" disabled>
+              Guardar Perfil de Voz
+            </button>
+          </div>
+
+          <!-- Tab: Grabar micrófono -->
+          <div id="tabRecord" class="tab-panel">
+            <div class="recorder-box">
+              <div class="recorder-top">
+                <div class="rec-indicator">
+                  <span class="rec-dot" id="recDot"></span>
+                  <span id="recStateLabel">Listo para grabar</span>
+                </div>
+                <span class="rec-timer" id="recTimer">00:00</span>
+              </div>
+
+              <div class="meter-track" aria-hidden="true">
+                <div class="meter-fill" id="micMeterFill"></div>
+              </div>
+              <p class="rec-tip">Lee un texto en voz natural durante 8 a 15 segundos en un lugar silencioso.</p>
+
+              <div class="recorder-actions">
+                <button type="button" id="btnStartRecord" class="btn btn-secondary">
+                  Iniciar grabación
+                </button>
+                <button type="button" id="btnStopRecord" class="btn btn-danger hidden">
+                  Detener
+                </button>
+              </div>
+
+              <div id="recordedPreviewBox" class="recorded-preview hidden">
+                <audio id="recordedPreviewAudio" controls></audio>
+                <button type="button" id="btnSaveRecordedVoice" class="btn btn-primary btn-full">
+                  Guardar grabación como Perfil
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div id="voiceFormError" class="inline-error hidden" role="alert"></div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="saved-voices-header">
+          <h3>Perfiles guardados</h3>
+          <span class="hint-sm">Selecciona uno para clonar</span>
+        </div>
+        <div id="voicesList" class="voices-list">
+          <div class="empty-state">Aún no hay perfiles de voz guardados.</div>
+        </div>
+      </section>
+
+      <!-- Columna derecha: Estudio de Síntesis y Resultados -->
+      <section class="panel studio-panel" aria-labelledby="studioHeading">
+        <div class="panel-header">
+          <div>
+            <h2 id="studioHeading">2. Estudio de Síntesis de Texto a Voz</h2>
+            <p class="panel-hint" id="selectedVoiceBanner">Ningún perfil seleccionado</p>
+          </div>
+          <button type="button" id="btnSampleText" class="btn btn-ghost btn-sm">
+            Insertar texto de ejemplo
+          </button>
+        </div>
+
+        <div class="editor-wrap">
+          <label for="ttsText" class="sr-only">Texto a convertir en voz</label>
+          <textarea
+            id="ttsText"
+            rows="8"
+            maxlength="20000"
+            placeholder="Escribe o pega aquí tu texto en español. Usa puntos, comas, signos de interrogación (¿?) y párrafos para lograr pausas y entonación naturales..."
+          ></textarea>
+          <div class="editor-meta">
+            <span id="charCount">0 / 20 000 caracteres</span>
+            <span id="chunkEstimate">0 fragmentos estimados</span>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <div class="control-card">
+            <div class="control-label">
+              <label for="languageSelect">Idioma</label>
+            </div>
+            <select id="languageSelect">
+              <option value="es" selected>Español</option>
+              <option value="en">Inglés</option>
+              <option value="fr">Francés</option>
+              <option value="de">Alemán</option>
+              <option value="it">Italiano</option>
+              <option value="pt">Portugués</option>
+            </select>
+          </div>
+
+          <div class="control-card">
+            <div class="control-label">
+              <label for="speedSlider">Velocidad</label>
+              <span class="control-value" id="speedValue">1.00x</span>
+            </div>
+            <input type="range" id="speedSlider" min="0.8" max="1.3" step="0.05" value="1.0">
+            <div class="range-bounds"><span>0.8x Lento</span><span>1.3x Rápido</span></div>
+          </div>
+
+          <div class="control-card">
+            <div class="control-label">
+              <label for="tempSlider">Expresividad (Temperatura)</label>
+              <span class="control-value" id="tempValue">0.65</span>
+            </div>
+            <input type="range" id="tempSlider" min="0.15" max="0.95" step="0.05" value="0.65">
+            <div class="range-bounds"><span>Estable</span><span>Expresivo</span></div>
+          </div>
+        </div>
+
+        <div class="generate-row">
+          <button type="button" id="btnGenerate" class="btn btn-primary btn-lg">
+            Generar Audio Natural
+          </button>
+        </div>
+
+        <div id="ttsErrorBox" class="inline-error hidden" role="alert"></div>
+
+        <!-- Barra de progreso -->
+        <div id="progressCard" class="progress-card hidden">
+          <div class="progress-head">
+            <span id="progressStatusText">Preparando...</span>
+            <span id="progressPercent">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="progressBarFill"></div>
+          </div>
+        </div>
+
+        <!-- Reproductor principal -->
+        <div id="resultPlayerCard" class="result-card hidden">
+          <div class="result-head">
+            <div>
+              <h3>Resultado generado</h3>
+              <p class="result-meta" id="resultMeta"></p>
+            </div>
+            <div class="download-actions">
+              <a id="btnDownloadWav" class="btn btn-secondary btn-sm" href="#" download>
+                Descargar WAV
+              </a>
+              <a id="btnDownloadMp3" class="btn btn-secondary btn-sm" href="#" download>
+                Descargar MP3
+              </a>
+            </div>
+          </div>
+          <audio id="mainAudioPlayer" controls></audio>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="saved-voices-header">
+          <h3>Historial local (/outputs)</h3>
+          <span class="hint-sm" id="outputsCount">0 audios</span>
+        </div>
+        <div id="outputsList" class="outputs-list">
+          <div class="empty-state">Los audios generados aparecerán aquí.</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
